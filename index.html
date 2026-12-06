@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>匹克球揪團報名系統</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --wait-bg: #fef3c7;
+      --wait-text: #92400e;
+      --cancel-bg: #f1f5f9;
+      --cancel-text: #64748b;
+      --admin-bg: #eff6ff;
+      --admin-border: #bfdbfe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    h2 { margin: 0 0 12px; font-size: 1.08rem; }
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; }
+    main {
+      max-width: 960px;
+      margin: 20px auto 48px;
+      padding: 0 16px;
+      display: grid;
+      gap: 18px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .api-panel { display: none; }
+    .api-panel.show { display: block; }
+    .admin-panel {
+      background: var(--admin-bg);
+      border: 1px solid var(--admin-border);
+      display: none;
+    }
+    .admin-panel.show { display: block; }
+    .admin-title { color: #1e40af; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input {
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      min-width: 140px;
+    }
+    input.api-input { flex: 1; min-width: 240px; }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button.secondary { background: #475569; }
+    button.secondary:hover:not(:disabled) { background: #334155; }
+    button.danger { background: #dc2626; }
+    button.danger:hover:not(:disabled) { background: #b91c1c; }
+    button.mini {
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .toast {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .toast.success { background: var(--ok-bg); color: var(--ok-text); }
+    .toast.error { background: #fee2e2; color: #991b1b; }
+    .sessions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .session-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .session-title { font-weight: 700; font-size: 1.05rem; margin: 0 0 6px; }
+    .meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 6px; }
+    .roster { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.88rem; }
+    .roster li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.wait { background: var(--wait-bg); color: var(--wait-text); }
+    .badge.cancel { background: var(--cancel-bg); color: var(--cancel-text); }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; font-weight: 700; }
+    .amount { font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>🏓 匹克球揪團報名系統</h1>
+      <div class="user-bar" id="userStatus">尚未登入</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel api-panel" id="apiPanel">
+      <div class="row">
+        <input id="apiUrlInput" class="api-input" type="url" placeholder="貼上 Google Apps Script 部署後的 /exec 網址" />
+        <button id="saveApiBtn" type="button">儲存網址並載入</button>
+      </div>
+    </section>
+
+    <section class="panel" id="authPanel">
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <input id="authName" type="text" placeholder="球友姓名" autocomplete="username" />
+          <input id="authPass" type="password" placeholder="個人密碼" autocomplete="current-password" />
+          <button id="loginBtn" type="button">登入</button>
+          <button id="registerAccountBtn" type="button" class="secondary">註冊新帳號</button>
+          <button id="logoutBtn" type="button" class="secondary" style="display:none;">登出</button>
+        </div>
+        <button id="refreshBtn" type="button" class="secondary">重新整理</button>
+      </div>
+    </section>
+
+    <section class="panel admin-panel" id="adminPanel">
+      <h2 class="admin-title">🛠️ Admin 管理員後台（新增場次）</h2>
+      <div class="row">
+        <input id="newSessionId" type="text" placeholder="場次ID（如 江翠20270104）" />
+        <input id="newDate" type="date" />
+        <input id="newStart" type="time" value="18:30" />
+        <input id="newEnd" type="time" value="20:30" />
+        <input id="newLocation" type="text" placeholder="地點（如 江翠國小）" />
+        <input id="newFee" type="number" placeholder="每人每小時費用" value="200" style="width:140px;" />
+        <input id="newCapacity" type="number" placeholder="人數上限" value="8" style="width:110px;" />
+        <button id="addSessionBtn" type="button">新增場次</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast"></div>
+
+    <section>
+      <div class="sessions-grid" id="sessionsContainer">
+        <div class="panel muted">正在載入場次資料...</div>
+      </div>
+    </section>
+
+    <section class="panel" id="reportPanel">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <h2 style="margin:0;">💰 每月費用報表（依球友彙總應付清單）</h2>
+        <div class="row">
+          <input id="reportMonthInput" type="month" />
+          <button id="queryReportBtn" type="button" class="secondary">查詢月份報表</button>
+          <button id="generateReportBtn" type="button" style="display:none;">寫入/更新試算表報表</button>
+        </div>
+      </div>
+      <div id="reportContent" class="muted">尚未載入每月費用報表。</div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxanxMI3IImTPYkYTDGg_mBtwEipnVchDYb19DUwVPmUDB_3rysJDioZnze_NWKERdR/exec';
+
+    const STORAGE_API_KEY = 'pickleball_gas_exec_url';
+    const STORAGE_USER_KEY = 'pickleball_current_user';
+    const STORAGE_ADMIN_KEY = 'pickleball_is_admin';
+
+    function resolveInitialApiUrl() {
+      const preset = (DEFAULT_API_URL || '').trim();
+      if (preset) {
+        localStorage.setItem(STORAGE_API_KEY, preset);
+        return preset;
+      }
+      return (localStorage.getItem(STORAGE_API_KEY) || '').trim();
+    }
+
+    let state = {
+      apiUrl: resolveInitialApiUrl(),
+      currentUser: localStorage.getItem(STORAGE_USER_KEY) || '',
+      isAdmin: localStorage.getItem(STORAGE_ADMIN_KEY) === 'true',
+      sessions: [],
+      records: [],
+      report: null,
+      busy: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('debug') === '1' || !state.apiUrl) {
+      $('apiPanel').classList.add('show');
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+    }
+
+    function getStatusText(rec) {
+      return String(rec['狀態（正取/備取/已取消）'] || rec['狀態'] || '').trim();
+    }
+
+    function getDefaultMonth() {
+      if ($('reportMonthInput').value) return $('reportMonthInput').value;
+      if (state.sessions.length) {
+        const firstDate = String(state.sessions[0]['日期'] || '').trim();
+        if (/^\d{4}-\d{2}/.test(firstDate)) return firstDate.slice(0, 7);
+      }
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function renderUserBar() {
+      const bar = $('userStatus');
+      const logoutBtn = $('logoutBtn');
+      const adminPanel = $('adminPanel');
+      const genReportBtn = $('generateReportBtn');
+      if (state.currentUser) {
+        bar.textContent = `目前球友：${state.currentUser}${state.isAdmin ? '（管理員）' : ''}`;
+        logoutBtn.style.display = 'inline-block';
+      } else {
+        bar.textContent = '尚未登入（登入後可報名／取消）';
+        logoutBtn.style.display = 'none';
+      }
+      const isAdminActive = Boolean(state.currentUser && state.isAdmin);
+      adminPanel.classList.toggle('show', isAdminActive);
+      genReportBtn.style.display = isAdminActive ? 'inline-block' : 'none';
+    }
+
+    function renderReport() {
+      const container = $('reportContent');
+      const rep = state.report;
+      if (!rep) {
+        container.innerHTML = '<div class="muted">尚無報表資料。</div>';
+        return;
+      }
+
+      const players = Array.isArray(rep.playerSummaries) ? rep.playerSummaries : [];
+      const sessions = Array.isArray(rep.sessions) ? rep.sessions : [];
+
+      const playerRowsHtml = players.length
+        ? players.map((p) => `
+            <tr>
+              <td>${p.name}</td>
+              <td>${p.sessionCount} 場</td>
+              <td class="amount">${p.totalPayable} 元</td>
+              <td>${p.detailsText || '—'}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4" class="muted">此月份尚無正取報名紀錄</td></tr>';
+
+      const sessionRowsHtml = sessions.length
+        ? sessions.map((s) => `
+            <tr>
+              <td>${s.sessionId}</td>
+              <td>${s.date}</td>
+              <td>${s.location}</td>
+              <td>${s.hours} hr</td>
+              <td>${s.hourlyFee} 元/hr</td>
+              <td class="amount">${s.perPerson} 元</td>
+              <td>${s.acceptedCount} 人</td>
+              <td>${s.totalFee} 元</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="8" class="muted">此月份尚無場次資料</td></tr>';
+
+      container.innerHTML = `
+        <div class="meta">結算月份：<strong>${rep.yearMonth || ''}</strong></div>
+        <h3 style="margin:12px 0 6px; font-size:0.98rem;">依球友彙總每人應付清單</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>球友姓名</th>
+                <th>正取場次</th>
+                <th>當月應付總額</th>
+                <th>場次應付明細</th>
+              </tr>
+            </thead>
+            <tbody>${playerRowsHtml}</tbody>
+          </table>
+        </div>
+        <h3 style="margin:16px 0 6px; font-size:0.98rem;">當月各場次費用明細</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>場次ID</th>
+                <th>日期</th>
+                <th>地點</th>
+                <th>時數</th>
+                <th>每人每小時</th>
+                <th>每人本場應付</th>
+                <th>正取人數</th>
+                <th>正取合計金額</th>
+              </tr>
+            </thead>
+            <tbody>${sessionRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function fetchAllData() {
+      if (!state.apiUrl) {
+        $('sessionsContainer').innerHTML = '<div class="panel muted">尚未設定 Google Apps Script /exec 網址。</div>';
+        return;
+      }
+      const monthParam = $('reportMonthInput').value ? `?month=${encodeURIComponent($('reportMonthInput').value)}` : '';
+      const res = await fetch(`${state.apiUrl}${monthParam}`, { method: 'GET' });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '讀取資料失敗');
+
+      state.sessions = Array.isArray(json.sessions) ? json.sessions : [];
+      state.records = Array.isArray(json.records) ? json.records : [];
+      state.report = json.report || null;
+
+      if (!$('reportMonthInput').value && state.report && state.report.yearMonth) {
+        $('reportMonthInput').value = state.report.yearMonth;
+      }
+
+      renderSessions();
+      renderReport();
+    }
+
+    async function postAction(action, extra = {}) {
+      if (!state.apiUrl) throw new Error('請先設定 GAS /exec 網址');
+      const res = await fetch(state.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...extra })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '操作失敗');
+      return json.data;
+    }
+
+    function renderSessions() {
+      const container = $('sessionsContainer');
+      if (!state.sessions.length) {
+        container.innerHTML = '<div class="panel muted">「場次管理」目前沒有場次資料。</div>';
+        return;
+      }
+
+      container.innerHTML = '';
+      state.sessions.forEach((s) => {
+        const sessionId = String(s['場次ID'] || '').trim();
+        const dateStr = String(s['日期'] || '').trim();
+        const startStr = String(s['開始時間'] || '').trim();
+        const endStr = String(s['結束時間'] || '').trim();
+        const location = String(s['地點'] || '').trim();
+        const fee = s['每小時費用'] !== '' ? `${s['每小時費用']} 元/hr/人` : '';
+        const capacity = Number(s['人數上限'] || 8);
+
+        const sessionRecords = state.records.filter(
+          (r) => String(r['場次ID'] || '').trim() === sessionId
+        );
+        const activeRecords = sessionRecords.filter((r) => {
+          const st = getStatusText(r);
+          return st === '正取' || st === '備取';
+        });
+        const confirmedCount = activeRecords.filter((r) => getStatusText(r) === '正取').length;
+        const waitlistCount = activeRecords.filter((r) => getStatusText(r) === '備取').length;
+
+        const myActive = state.currentUser
+          ? activeRecords.find((r) => String(r['球友姓名'] || '').trim() === state.currentUser)
+          : null;
+
+        const card = document.createElement('div');
+        card.className = 'session-card';
+
+        const rosterHtml = activeRecords.length
+          ? activeRecords.map((r) => {
+              const name = String(r['球友姓名'] || '').trim();
+              const recId = String(r['紀錄ID'] || '').trim();
+              const st = getStatusText(r);
+              const badgeClass = st === '正取' ? 'ok' : (st === '備取' ? 'wait' : 'cancel');
+              const adminBtn = state.isAdmin
+                ? `<button type="button" class="danger mini" data-admin-cancel="${recId}" data-session-id="${sessionId}" data-target-user="${name}" ${state.busy ? 'disabled' : ''}>移除</button>`
+                : '';
+              return `<li><span>${name}</span><span><span class="badge ${badgeClass}">${st}</span>${adminBtn}</span></li>`;
+            }).join('')
+          : '<li class="muted">目前尚無報名人員</li>';
+
+        const deleteSessionBtn = state.isAdmin
+          ? `<button type="button" class="secondary" data-delete-session="${sessionId}" ${state.busy ? 'disabled' : ''}>刪除場次</button>`
+          : '';
+
+        card.innerHTML = `
+          <div>
+            <h3 class="session-title">${location || sessionId}</h3>
+            <div class="meta">場次：${sessionId}</div>
+            <div class="meta">日期：${dateStr}（${startStr} - ${endStr}）</div>
+            <div class="meta">${fee ? `費用：${fee}｜` : ''}正取 ${confirmedCount}/${capacity}（備取 ${waitlistCount}）</div>
+            <ul class="roster">${rosterHtml}</ul>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            ${
+              myActive
+                ? `<button type="button" class="danger" data-cancel-id="${String(myActive['紀錄ID'] || '')}" data-session-id="${sessionId}" ${state.busy ? 'disabled' : ''}>取消報名</button>`
+                : `<button type="button" data-join-session="${sessionId}" ${state.busy ? 'disabled' : ''}>${confirmedCount < capacity ? '我要報名（正取）' : '我要排備取'}</button>`
+            }
+            ${deleteSessionBtn}
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('[data-join-session]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!state.currentUser) {
+            showToast('請先登入後再報名場次', 'error');
+            return;
+          }
+          state.busy = true;
+          renderSessions();
+          try {
+            const data = await postAction('register', {
+              sessionId: btn.getAttribute('data-join-session'),
+              userName: state.currentUser
+            });
+            showToast(data.message || '報名成功');
+            await fetchAllData();
+          } catch (err) {
+            showToast(err.message, 'error');
+          } finally {
+            state.busy = false;
+            renderSessions();
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-cancel-id]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!state.currentUser) {
+            showToast('請先登入', 'error');
+            return;
+          }
+          state.busy = true;
+          renderSessions();
+          try {
+            const data = await postAction('cancel', {
+              recordId: btn.getAttribute('data-cancel-id'),
+              sessionId: btn.getAttribute('data-session-id'),
+              userName: state.currentUser
+            });
+            showToast(data.message || '已取消報名');
+            await fetchAllData();
+          } catch (err) {
+            showToast(err.message, 'error');
+          } finally {
+            state.busy = false;
+            renderSessions();
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-admin-cancel]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const targetUser = btn.getAttribute('data-target-user');
+          if (!confirm(`確定要移除「${targetUser}」的報名嗎？若有備取將自動遞補。`)) return;
+          state.busy = true;
+          renderSessions();
+          try {
+            const data = await postAction('adminCancel', {
+              adminName: state.currentUser,
+              recordId: btn.getAttribute('data-admin-cancel'),
+              sessionId: btn.getAttribute('data-session-id'),
+              targetUser
+            });
+            showToast(data.message || `已移除 ${targetUser}`);
+            await fetchAllData();
+          } catch (err) {
+            showToast(err.message, 'error');
+          } finally {
+            state.busy = false;
+            renderSessions();
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-delete-session]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const sessionId = btn.getAttribute('data-delete-session');
+          if (!confirm(`確定要刪除場次「${sessionId}」嗎？`)) return;
+          state.busy = true;
+          renderSessions();
+          try {
+            const data = await postAction('deleteSession', {
+              adminName: state.currentUser,
+              sessionId
+            });
+            showToast(data.message || '已刪除場次');
+            await fetchAllData();
+          } catch (err) {
+            showToast(err.message, 'error');
+          } finally {
+            state.busy = false;
+            renderSessions();
+          }
+        });
+      });
+    }
+
+    $('queryReportBtn').addEventListener('click', async () => {
+      const month = getDefaultMonth();
+      $('reportMonthInput').value = month;
+      try {
+        const data = await postAction('getMonthlyReport', { yearMonth: month });
+        state.report = data;
+        renderReport();
+        showToast(`已載入 ${month} 費用報表`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('generateReportBtn').addEventListener('click', async () => {
+      const month = getDefaultMonth();
+      $('reportMonthInput').value = month;
+      try {
+        const data = await postAction('generateMonthlyReport', {
+          adminName: state.currentUser,
+          yearMonth: month
+        });
+        state.report = data;
+        renderReport();
+        showToast(data.message || `已寫入 ${month} 報表`);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('addSessionBtn').addEventListener('click', async () => {
+      try {
+        const data = await postAction('addSession', {
+          adminName: state.currentUser,
+          sessionId: $('newSessionId').value.trim(),
+          date: $('newDate').value,
+          startTime: $('newStart').value,
+          endTime: $('newEnd').value,
+          location: $('newLocation').value.trim(),
+          fee: $('newFee').value,
+          capacity: $('newCapacity').value
+        });
+        showToast(data.message || '已新增場次');
+        $('newSessionId').value = '';
+        await fetchAllData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('saveApiBtn').addEventListener('click', async () => {
+      const url = $('apiUrlInput').value.trim();
+      state.apiUrl = url;
+      localStorage.setItem(STORAGE_API_KEY, url);
+      try {
+        await fetchAllData();
+        showToast('已儲存網址並同步最新資料');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('refreshBtn').addEventListener('click', async () => {
+      try {
+        await fetchAllData();
+        showToast('已更新場次與報名紀錄');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('loginBtn').addEventListener('click', async () => {
+      const name = $('authName').value.trim();
+      const password = $('authPass').value.trim();
+      try {
+        const data = await postAction('login', { name, password });
+        state.currentUser = data.name || name;
+        state.isAdmin = Boolean(data.isAdmin);
+        localStorage.setItem(STORAGE_USER_KEY, state.currentUser);
+        localStorage.setItem(STORAGE_ADMIN_KEY, String(state.isAdmin));
+        renderUserBar();
+        renderSessions();
+        showToast(data.message || '登入成功');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('registerAccountBtn').addEventListener('click', async () => {
+      const name = $('authName').value.trim();
+      const password = $('authPass').value.trim();
+      try {
+        const data = await postAction('registerAccount', { name, password });
+        state.currentUser = data.name || name;
+        state.isAdmin = Boolean(data.isAdmin);
+        localStorage.setItem(STORAGE_USER_KEY, state.currentUser);
+        localStorage.setItem(STORAGE_ADMIN_KEY, String(state.isAdmin));
+        renderUserBar();
+        renderSessions();
+        showToast(data.message || '註冊成功');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', () => {
+      state.currentUser = '';
+      state.isAdmin = false;
+      localStorage.removeItem(STORAGE_USER_KEY);
+      localStorage.removeItem(STORAGE_ADMIN_KEY);
+      renderUserBar();
+      renderSessions();
+      showToast('已登出');
+    });
+
+    $('apiUrlInput').value = state.apiUrl;
+    renderUserBar();
+    fetchAllData().catch((err) => showToast(err.message, 'error'));
+  </script>
+</body>
+</html>
