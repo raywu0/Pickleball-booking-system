@@ -160,6 +160,14 @@
       margin-left: 6px;
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .change-pwd-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+    }
     .toast {
       padding: 12px 14px;
       border-radius: 10px;
@@ -263,9 +271,20 @@
           </label>
           <button id="loginBtn" type="button">登入</button>
           <button id="registerAccountBtn" type="button" class="secondary">註冊新帳號</button>
+          <button id="toggleChangePwdBtn" type="button" class="secondary" style="display:none;">更改密碼</button>
           <button id="logoutBtn" type="button" class="secondary" style="display:none;">登出</button>
         </div>
         <button id="refreshBtn" type="button" class="secondary">重新整理</button>
+      </div>
+
+      <div id="changePwdBox" class="change-pwd-box hidden">
+        <div class="row">
+          <input id="oldPwdInput" type="password" placeholder="輸入舊密碼" autocomplete="current-password" />
+          <input id="newPwdInput" type="password" placeholder="輸入新密碼" autocomplete="new-password" />
+          <input id="confirmNewPwdInput" type="password" placeholder="再次確認新密碼" autocomplete="new-password" />
+          <button id="submitChangePwdBtn" type="button">確認更改</button>
+          <button id="cancelChangePwdBtn" type="button" class="secondary">取消</button>
+        </div>
       </div>
     </section>
 
@@ -311,7 +330,7 @@
 
       <hr class="admin-divider" />
 
-      <h2 class="admin-title" style="margin-bottom: 8px;">👥 球友付款人設定（由管理員指定）</h2>
+      <h2 class="admin-title" style="margin-bottom: 8px;">👥 球友付款人設定與帳號管理（由管理員指定）</h2>
       <div class="row">
         <select id="payerTargetSelect">
           <option value="">選擇球友...</option>
@@ -321,6 +340,7 @@
           <option value="">選擇付款人（預設本人）...</option>
         </select>
         <button id="savePayerBtn" type="button">儲存付款人</button>
+        <button id="deleteUserBtn" type="button" class="danger">刪除球友帳號</button>
         <button id="reloadUsersBtn" type="button" class="secondary">重新載入球友清單</button>
       </div>
 
@@ -768,6 +788,13 @@
       applyPasswordVisibility();
     }
 
+    function resetChangePwdForm() {
+      $('oldPwdInput').value = '';
+      $('newPwdInput').value = '';
+      $('confirmNewPwdInput').value = '';
+      $('changePwdBox').classList.add('hidden');
+    }
+
     function setAuthButtonsDisabled(disabled) {
       $('loginBtn').disabled = disabled;
       $('registerAccountBtn').disabled = disabled;
@@ -1029,6 +1056,7 @@
     function renderUserBar() {
       const bar = $('userStatus');
       const switchBtn = $('toggleAdminViewBtn');
+      const changePwdBtn = $('toggleChangePwdBtn');
       const logoutBtn = $('logoutBtn');
       const adminPanel = $('adminPanel');
       const genReportBtn = $('generateReportBtn');
@@ -1041,10 +1069,13 @@
           ? (state.adminViewMode ? '管理員・管理畫面' : '管理員・一般球友畫面')
           : '一般球友';
         bar.textContent = `目前球友：${state.currentUser}（${roleText}）`;
+        changePwdBtn.style.display = 'inline-block';
         logoutBtn.style.display = 'inline-block';
       } else {
         bar.textContent = '尚未登入（登入後可報名／取消）';
+        changePwdBtn.style.display = 'none';
         logoutBtn.style.display = 'none';
+        resetChangePwdForm();
       }
 
       if (state.currentUser && state.isAdmin) {
@@ -1442,6 +1473,44 @@
       showToast(state.adminViewMode ? '已切換為管理員管理畫面' : '已切換為一般球友顯示畫面');
     });
 
+    $('toggleChangePwdBtn').addEventListener('click', () => {
+      if (!state.currentUser) { showToast('請先登入帳號', 'error'); return; }
+      $('changePwdBox').classList.toggle('hidden');
+    });
+
+    $('cancelChangePwdBtn').addEventListener('click', () => {
+      resetChangePwdForm();
+    });
+
+    $('submitChangePwdBtn').addEventListener('click', async () => {
+      const name = String(state.currentUser || '').trim();
+      const oldPassword = $('oldPwdInput').value.trim();
+      const newPassword = $('newPwdInput').value.trim();
+      const confirmPassword = $('confirmNewPwdInput').value.trim();
+
+      if (!name) { showToast('請先登入帳號', 'error'); return; }
+      if (!oldPassword || !newPassword || !confirmPassword) {
+        showToast('請完整填寫舊密碼、新密碼與再次確認新密碼', 'error');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showToast('兩次輸入的新密碼不一致', 'error');
+        return;
+      }
+      if (oldPassword === newPassword) {
+        showToast('新密碼不能與舊密碼相同', 'error');
+        return;
+      }
+
+      try {
+        const data = await postAction('changePassword', { name, oldPassword, newPassword, confirmPassword });
+        resetChangePwdForm();
+        showToast(data.message || '密碼已更新');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
     $('queryRangeFeeBtn').addEventListener('click', () => {
       renderRangeFeeSummary();
       showToast('已更新區間總費用查詢');
@@ -1590,6 +1659,24 @@
       } catch (err) { showToast(err.message, 'error'); }
     });
 
+    $('deleteUserBtn').addEventListener('click', async () => {
+      const targetUser = $('payerTargetSelect').value;
+      if (!targetUser) { showToast('請先選擇要刪除的球友帳號', 'error'); return; }
+      if (targetUser.trim().toLowerCase() === String(state.currentUser || '').trim().toLowerCase()) {
+        showToast('無法刪除目前登入中的管理員帳號', 'error');
+        return;
+      }
+      if (!confirm(`⚠️ 確定要刪除球友帳號「${targetUser}」嗎？\n（此動作會移除帳號列、同步刪除今天（含）以後的未來報名紀錄並自動遞補備取，並將原由其代付的球友重設為本人付款；過去場次紀錄會保留）`)) return;
+      try {
+        const data = await postAction('deleteUser', { adminName: state.currentUser, targetUser });
+        $('payerTargetSelect').value = '';
+        $('payerAssignSelect').value = '';
+        showToast(data.message || `已刪除球友帳號「${targetUser}」`);
+        await loadUsersForAdmin();
+        await fetchAllData({ forcePreviousMonth: false });
+      } catch (err) { showToast(err.message, 'error'); }
+    });
+
     $('queryReportBtn').addEventListener('click', async () => {
       const month = getDefaultMonth();
       $('reportMonthInput').value = month;
@@ -1692,6 +1779,7 @@
       state.surplusReport = null;
       localStorage.removeItem(STORAGE_USER_KEY); localStorage.removeItem(STORAGE_ADMIN_KEY);
       clearAuthInputs();
+      resetChangePwdForm();
       renderUserBar();
       renderSessions();
       renderSurplusReport();
