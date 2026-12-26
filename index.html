@@ -25,6 +25,8 @@
       --border: #e2e8f0;
       --ok-bg: #dcfce7;
       --ok-text: #166534;
+      --coach-bg: #dbeafe;
+      --coach-text: #1d4ed8;
       --wait-bg: #fef3c7;
       --wait-text: #92400e;
       --cancel-bg: #f1f5f9;
@@ -216,6 +218,7 @@
       font-weight: 600;
     }
     .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.coach { background: var(--coach-bg); color: var(--coach-text); }
     .badge.wait { background: var(--wait-bg); color: var(--wait-text); }
     .badge.cancel { background: var(--cancel-bg); color: var(--cancel-text); }
     .badge.stale { background: var(--stale-bg); color: var(--stale-text); margin-left: 6px; }
@@ -331,6 +334,13 @@
         <input id="newFee" type="number" placeholder="每人每場次費用" value="200" style="width:140px;" />
         <input id="newCourtFee" type="number" placeholder="場租費用" value="0" style="width:130px;" title="此場次總場租費用" />
         <input id="newCapacity" type="number" placeholder="人數上限" value="8" style="width:110px;" />
+        <label class="admin-toggle-label" for="newHasCoach">
+          <input id="newHasCoach" type="checkbox" />
+          <span>是否有球友擔任教練</span>
+        </label>
+        <select id="newCoachName" style="display:none;" title="選擇教練（球友姓名）">
+          <option value="">選擇教練球友...</option>
+        </select>
         <button id="addSessionBtn" type="button">新增場次</button>
       </div>
 
@@ -671,6 +681,11 @@
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
     }
 
+    function isCoachRecord(rec) {
+      const st = getStatusText(rec);
+      return st === '教練' || String(rec['是否為教練'] || '').trim() === '是';
+    }
+
     function buildNextDayNoticeText() {
       const tomorrowStr = getTomorrowDateStr();
       const tomorrowWeekday = getWeekdayLabel(tomorrowStr);
@@ -695,8 +710,13 @@
         const hours = computeSessionHours(startStr, endStr);
         const perPerson = getSessionFeeValue(s);
 
-        const acceptedNames = state.records
-          .filter((r) => String(r['場次ID'] || '').trim() === sessionId && getStatusText(r) === '正取')
+        const sessionRecs = state.records.filter((r) => String(r['場次ID'] || '').trim() === sessionId);
+        const coachNames = sessionRecs
+          .filter((r) => isCoachRecord(r))
+          .map((r) => String(r['球友姓名'] || '').trim())
+          .filter(Boolean);
+        const acceptedNames = sessionRecs
+          .filter((r) => !isCoachRecord(r) && getStatusText(r) === '正取')
           .map((r) => String(r['球友姓名'] || '').trim())
           .filter(Boolean);
 
@@ -705,6 +725,9 @@
           : '（目前無正取名單）';
 
         const detailLines = [`場次：${location || sessionId}（${sessionId}）`];
+        if (coachNames.length) {
+          detailLines.push(`教練：${coachNames.join('、')}`);
+        }
         if (address) {
           detailLines.push(`球場位置：${address}`);
           detailLines.push(`地圖導航：${buildGoogleMapsUrl(address)}`);
@@ -933,21 +956,38 @@
       panel.style.display = canViewSurplus() ? 'block' : 'none';
     }
 
-    function renderRangePlayerSelect() {
-      const sel = $('rangePlayerSelect');
-      if (!sel) return;
-      const prevVal = sel.value;
+    function collectKnownPlayerNames() {
       const nameSet = new Set();
+      (state.users || []).forEach((u) => {
+        if (u && u.name) nameSet.add(String(u.name).trim());
+      });
       (state.records || []).forEach((r) => {
         const n = String(r['球友姓名'] || '').trim();
         if (n) nameSet.add(n);
       });
-      (state.users || []).forEach((u) => {
-        if (u && u.name) nameSet.add(String(u.name).trim());
-      });
       if (state.currentUser) nameSet.add(String(state.currentUser).trim());
+      return Array.from(nameSet).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    }
 
-      const names = Array.from(nameSet).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    function renderCoachSelect() {
+      const coachSel = $('newCoachName');
+      const hasCoach = Boolean($('newHasCoach').checked);
+      if (!coachSel) return;
+      const prevVal = coachSel.value;
+      const names = collectKnownPlayerNames();
+      coachSel.innerHTML = '<option value="">選擇教練球友...</option>' +
+        names.map((n) => `<option value="${n}">${n}</option>`).join('');
+      if (prevVal && names.includes(prevVal)) coachSel.value = prevVal;
+      coachSel.style.display = hasCoach ? 'inline-block' : 'none';
+      coachSel.disabled = !hasCoach;
+      if (!hasCoach) coachSel.value = '';
+    }
+
+    function renderRangePlayerSelect() {
+      const sel = $('rangePlayerSelect');
+      if (!sel) return;
+      const prevVal = sel.value;
+      const names = collectKnownPlayerNames();
       sel.innerHTML = '<option value="">全體球友</option>' + names.map((n) => `<option value="${n}">${n}</option>`).join('');
       if (prevVal && names.includes(prevVal)) sel.value = prevVal;
     }
@@ -989,7 +1029,7 @@
 
       const playerMap = {};
       (state.records || []).forEach((r) => {
-        if (getStatusText(r) !== '正取') return;
+        if (isCoachRecord(r) || getStatusText(r) !== '正取') return;
         const sid = String(r['場次ID'] || '').trim();
         const sInfo = sessionMap[sid];
         if (!sInfo) return;
@@ -1048,6 +1088,7 @@
         if (found) assignSel.value = found.payer || found.name;
       }
       renderRangePlayerSelect();
+      renderCoachSelect();
     }
 
     async function loadUsersForAdmin() {
@@ -1101,6 +1142,7 @@
       adminShowAllToggle.checked = state.adminShowAllMonths;
       renderSessionWindowHint();
       renderSurplusVisibility();
+      renderCoachSelect();
       if (state.currentUser && state.isAdmin) loadUsersForAdmin();
     }
 
@@ -1297,6 +1339,7 @@
       if (!$('rangeStartInput').value) $('rangeStartInput').value = getCurrentMonthStartDateStr();
       if (!$('rangeEndInput').value) $('rangeEndInput').value = formatDateYmd(new Date());
 
+      renderCoachSelect();
       renderRangePlayerSelect();
       renderRangeFeeSummary();
       renderSurplusVisibility();
@@ -1341,15 +1384,16 @@
         const endStr = String(s['結束時間'] || '').trim();
         const location = String(s['地點'] || '').trim();
         const address = String(s['球場位置'] || s['場地地址'] || '').trim();
+        const coachName = String(s['教練姓名'] || '').trim();
         const feeVal = getSessionFeeValue(s);
         const courtFeeVal = getCourtFeeValue(s);
         const capacity = Number(s['人數上限'] || 8);
         const isPast = isPastSessionDate(dateStr);
 
         const sessionRecords = state.records.filter((r) => String(r['場次ID'] || '').trim() === sessionId);
-        const activeRecords = sessionRecords.filter((r) => ['正取', '備取'].includes(getStatusText(r)));
-        const confirmedCount = activeRecords.filter((r) => getStatusText(r) === '正取').length;
-        const waitlistCount = activeRecords.filter((r) => getStatusText(r) === '備取').length;
+        const activeRecords = sessionRecords.filter((r) => ['正取', '備取', '教練'].includes(getStatusText(r)) || isCoachRecord(r));
+        const confirmedCount = activeRecords.filter((r) => !isCoachRecord(r) && getStatusText(r) === '正取').length;
+        const waitlistCount = activeRecords.filter((r) => !isCoachRecord(r) && getStatusText(r) === '備取').length;
 
         const myActive = state.currentUser
           ? activeRecords.find((r) => String(r['球友姓名'] || '').trim().toLowerCase() === state.currentUser.trim().toLowerCase())
@@ -1362,8 +1406,9 @@
           ? activeRecords.map((r) => {
               const name = String(r['球友姓名'] || '').trim();
               const recId = String(r['紀錄ID'] || '').trim();
-              const st = getStatusText(r);
-              const badgeClass = st === '正取' ? 'ok' : (st === '備取' ? 'wait' : 'cancel');
+              const coachFlag = isCoachRecord(r);
+              const st = coachFlag ? '教練' : getStatusText(r);
+              const badgeClass = coachFlag ? 'coach' : (st === '正取' ? 'ok' : (st === '備取' ? 'wait' : 'cancel'));
               const adminBtn = adminActive
                 ? `<button type="button" class="danger mini" data-admin-cancel="${recId}" data-session-id="${sessionId}" data-session-date="${dateStr}" data-target-user="${name}" ${state.busy ? 'disabled' : ''}>移除</button>`
                 : '';
@@ -1376,6 +1421,7 @@
           : '';
 
         const staleBadgeHtml = isPast ? '<span class="badge stale">過時場次</span>' : '';
+        const coachHtml = coachName ? `<div class="meta">場次教練：${coachName}（不佔正取名額）</div>` : '';
         const mapsUrl = address ? buildGoogleMapsUrl(address) : '';
         const addressHtml = address
           ? `<div class="meta">球場位置：${address} <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); margin-left:6px; font-weight:600;">📍 地圖導航</a></div>`
@@ -1386,6 +1432,7 @@
           <div>
             <h3 class="session-title">${location || sessionId}${staleBadgeHtml}</h3>
             <div class="meta">場次：${sessionId}</div>
+            ${coachHtml}
             ${addressHtml}
             <div class="meta">日期：${dateStr} ${getWeekdayLabel(dateStr)}（${startStr} - ${endStr}）</div>
             <div class="meta">費用：${feeVal} 元/場/人｜正取 ${confirmedCount}/${capacity}（備取 ${waitlistCount}）</div>
@@ -1469,6 +1516,10 @@
         });
       });
     }
+
+    $('newHasCoach').addEventListener('change', () => {
+      renderCoachSelect();
+    });
 
     $('toggleAdminViewBtn').addEventListener('click', () => {
       if (!state.currentUser || !state.isAdmin) return;
@@ -1672,7 +1723,7 @@
         showToast('無法刪除目前登入中的管理員帳號', 'error');
         return;
       }
-      if (!confirm(`⚠️ 確定要刪除球友帳號「${targetUser}」嗎？\n（此動作會移除帳號列、同步刪除今天（含）以後的未來報名紀錄並自動遞補備取，並將原由其代付的球友重設為本人付款；過去場次紀錄會保留）`)) return;
+      if (!confirm(`⚠️ 確定要刪除球友帳號「${targetUser}」嗎？\n（此動作會移除帳號列、自動取消今天（含）以後的未來報名紀錄並遞補備取，並將原由其代付的球友重設為本人付款；過去場次紀錄會保留）`)) return;
       try {
         const data = await postAction('deleteUser', { adminName: state.currentUser, targetUser });
         $('payerTargetSelect').value = '';
@@ -1709,6 +1760,10 @@
       const start24 = format24HourTime($('newStart').value);
       const end24 = format24HourTime($('newEnd').value);
       if (!start24 || !end24) { showToast('請輸入有效的 24 小時制時間（00:00-23:59）', 'error'); return; }
+      const hasCoach = Boolean($('newHasCoach').checked);
+      const coachName = hasCoach ? $('newCoachName').value.trim() : '';
+      if (hasCoach && !coachName) { showToast('請選擇擔任教練的球友姓名', 'error'); return; }
+
       $('newStart').value = start24; $('newEnd').value = end24;
       try {
         const data = await postAction('addSession', {
@@ -1721,10 +1776,14 @@
           address: $('newAddress').value.trim(),
           fee: $('newFee').value,
           courtFee: $('newCourtFee').value,
-          capacity: $('newCapacity').value
+          capacity: $('newCapacity').value,
+          hasCoach,
+          coachName
         });
         showToast(data.message || '已新增場次');
         $('newSessionId').value = ''; $('newAddress').value = ''; $('newCourtFee').value = '0';
+        $('newHasCoach').checked = false;
+        renderCoachSelect();
         await fetchAllData({ forcePreviousMonth: false });
       } catch (err) { showToast(err.message, 'error'); }
     });
