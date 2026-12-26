@@ -1458,7 +1458,7 @@
       container.querySelectorAll('[data-delete-session]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const sessionId = btn.getAttribute('data-delete-session');
-          if (!confirm(`確定要刪除場次「${sessionId}」嗎？`)) return;
+          if (!confirm(`⚠️ 確定要刪除場次「${sessionId}」嗎？\n此動作會一併刪除該場次所有報名紀錄，並重新計算費用與盈餘報表（已登記的盈餘使用紀錄會保留）。`)) return;
           state.busy = true; renderSessions();
           try {
             const data = await postAction('deleteSession', { adminName: state.currentUser, sessionId });
