@@ -161,6 +161,7 @@
     button.view-switch:hover:not(:disabled) { background: #bae6fd; }
     button.danger { background: #dc2626; }
     button.danger:hover:not(:disabled) { background: #b91c1c; }
+    button.action-gap { margin-left: 16px; }
     button.mini {
       padding: 2px 8px;
       font-size: 0.75rem;
@@ -356,7 +357,7 @@
           <option value="">選擇付款人（預設本人）...</option>
         </select>
         <button id="savePayerBtn" type="button">儲存付款人</button>
-        <button id="deleteUserBtn" type="button" class="danger">刪除球友帳號</button>
+        <button id="deleteUserBtn" type="button" class="danger action-gap">刪除球友帳號</button>
         <button id="reloadUsersBtn" type="button" class="secondary">重新載入球友清單</button>
       </div>
 
@@ -1724,6 +1725,17 @@
         return;
       }
       if (!confirm(`⚠️ 確定要刪除球友帳號「${targetUser}」嗎？\n（此動作會移除帳號列、自動取消今天（含）以後的未來報名紀錄並遞補備取，並將原由其代付的球友重設為本人付款；過去場次紀錄會保留）`)) return;
+
+      const typedName = prompt(`🔒 二次確認：請再次輸入要刪除的球友姓名「${targetUser}」以執行刪除：`);
+      if (typedName === null) {
+        showToast('已取消刪除球友帳號');
+        return;
+      }
+      if (typedName.trim().toLowerCase() !== targetUser.trim().toLowerCase()) {
+        showToast(`輸入的姓名與「${targetUser}」不符，已取消刪除`, 'error');
+        return;
+      }
+
       try {
         const data = await postAction('deleteUser', { adminName: state.currentUser, targetUser });
         $('payerTargetSelect').value = '';
