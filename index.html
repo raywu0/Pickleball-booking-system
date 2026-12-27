@@ -260,15 +260,16 @@
     }
     th { background: #f8fafc; font-weight: 700; }
     th.col-detail, td.col-detail {
-      white-space: normal;
-      min-width: 560px;
+      white-space: nowrap;
+      min-width: max-content;
       max-width: none;
-      overflow-wrap: anywhere;
     }
     .detail-inline {
-      display: flex;
-      flex-wrap: wrap;
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
       gap: 4px 6px;
+      width: max-content;
     }
     .detail-lines {
       display: flex;
@@ -314,7 +315,7 @@
       .panel, .session-card { padding: 13px 14px; }
       button.action-gap { margin-left: 0; }
       th, td { padding: 7px 8px; font-size: 0.85rem; }
-      th.col-detail, td.col-detail { min-width: 320px; }
+      th.col-detail, td.col-detail { min-width: max-content; }
     }
   </style>
 </head>
