@@ -261,18 +261,24 @@
     th { background: #f8fafc; font-weight: 700; }
     th.col-detail, td.col-detail {
       white-space: normal;
-      min-width: 240px;
-      max-width: 560px;
+      min-width: 560px;
+      max-width: none;
       overflow-wrap: anywhere;
     }
-    .detail-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .detail-row {
+    .detail-inline {
       display: flex;
       flex-wrap: wrap;
+      gap: 4px 6px;
+    }
+    .detail-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .detail-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 4px 6px;
     }
     .detail-chip {
@@ -308,7 +314,7 @@
       .panel, .session-card { padding: 13px 14px; }
       button.action-gap { margin-left: 0; }
       th, td { padding: 7px 8px; font-size: 0.85rem; }
-      th.col-detail, td.col-detail { min-width: 190px; }
+      th.col-detail, td.col-detail { min-width: 320px; }
     }
   </style>
 </head>
@@ -1070,17 +1076,20 @@
       return d ? formatDateYmd(d) : '';
     }
 
-    function formatDetailChips(detailsText, chunkSize = 4) {
+    function formatDetailChips(detailsText) {
       const raw = String(detailsText || '').trim();
       if (!raw || raw === '—') return '—';
       const items = raw.split('、').map((s) => s.trim()).filter(Boolean);
       if (!items.length) return '—';
-      const rows = [];
-      for (let i = 0; i < items.length; i += chunkSize) {
-        const chunk = items.slice(i, i + chunkSize);
-        rows.push(`<div class="detail-row">${chunk.map((item) => `<span class="detail-chip">${item}</span>`).join('')}</div>`);
-      }
-      return `<div class="detail-rows">${rows.join('')}</div>`;
+      return `<div class="detail-inline">${items.map((item) => `<span class="detail-chip">${item}</span>`).join('')}</div>`;
+    }
+
+    function formatPayerDetailLines(detailsText) {
+      const raw = String(detailsText || '').trim();
+      if (!raw || raw === '—') return '—';
+      const items = raw.split('、').map((s) => s.trim()).filter(Boolean);
+      if (!items.length) return '—';
+      return `<div class="detail-lines">${items.map((item) => `<div class="detail-line"><span class="detail-chip">${item}</span></div>`).join('')}</div>`;
     }
 
     function renderRangeFeeSummary() {
@@ -1253,7 +1262,7 @@
         : '<tr><td colspan="5" class="muted">此月份尚無正取報名紀錄</td></tr>';
 
       const payerRowsHtml = payers.length
-        ? payers.map((g) => `<tr><td><strong>${g.payer}</strong></td><td class="amount">${g.totalPayable} 元</td><td class="col-detail">${formatDetailChips(g.detailsText)}</td></tr>`).join('')
+        ? payers.map((g) => `<tr><td><strong>${g.payer}</strong></td><td class="amount">${g.totalPayable} 元</td><td class="col-detail">${formatPayerDetailLines(g.detailsText)}</td></tr>`).join('')
         : '<tr><td colspan="3" class="muted">此月份尚無付款人彙總資料</td></tr>';
 
       const sessionRowsHtml = sessions.length
