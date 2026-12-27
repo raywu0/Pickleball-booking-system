@@ -43,6 +43,7 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      overflow-x: clip;
     }
     header {
       background: var(--primary);
@@ -61,23 +62,27 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
     h1 { margin: 0; font-size: 1.25rem; }
     h2 { margin: 0 0 12px; font-size: 1.08rem; }
-    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; flex-wrap: wrap; }
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; flex-wrap: wrap; min-width: 0; }
     main {
       max-width: 960px;
       margin: 20px auto 48px;
       padding: 0 16px;
       display: grid;
       gap: 18px;
+      min-width: 0;
     }
+    section { min-width: 0; }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px 18px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      min-width: 0;
     }
     .api-panel { display: none; }
     .api-panel.show { display: block; }
@@ -93,17 +98,18 @@
       border-top: 1px dashed var(--admin-border);
       margin: 16px 0;
     }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; }
     input, select {
       padding: 9px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 0.95rem;
-      min-width: 140px;
+      min-width: 120px;
+      max-width: 100%;
       background: #fff;
     }
     input.time-24h {
-      min-width: 110px;
+      min-width: 104px;
       width: 118px;
       text-align: center;
       font-variant-numeric: tabular-nums;
@@ -114,6 +120,7 @@
       height: 16px;
       margin: 0;
       cursor: pointer;
+      flex: 0 0 auto;
     }
     .toggle-pass-label {
       display: flex;
@@ -137,8 +144,9 @@
       border-radius: 8px;
       cursor: pointer;
       user-select: none;
+      max-width: 100%;
     }
-    input.api-input { flex: 1; min-width: 240px; }
+    input.api-input { flex: 1 1 240px; min-width: 180px; }
     button {
       padding: 9px 14px;
       border: none;
@@ -149,6 +157,7 @@
       background: var(--primary);
       color: #fff;
       transition: background 0.15s;
+      max-width: 100%;
     }
     button:hover:not(:disabled) { background: var(--primary-hover); }
     button.secondary { background: #475569; }
@@ -189,8 +198,9 @@
     .toast.error { background: #fee2e2; color: #991b1b; }
     .sessions-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
       gap: 16px;
+      min-width: 0;
     }
     .session-card {
       background: var(--card);
@@ -201,22 +211,27 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 12px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     .session-title { font-weight: 700; font-size: 1.05rem; margin: 0 0 6px; }
-    .meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 6px; }
+    .meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 6px; overflow-wrap: anywhere; }
     .roster { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.88rem; }
     .roster li {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       padding: 4px 0;
       border-bottom: 1px dashed #e2e8f0;
+      min-width: 0;
     }
     .badge {
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
+      flex: 0 0 auto;
     }
     .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
     .badge.coach { background: var(--coach-bg); color: var(--coach-text); }
@@ -225,7 +240,12 @@
     .badge.stale { background: var(--stale-bg); color: var(--stale-text); margin-left: 6px; }
     .badge.payer-tag { background: #e0e7ff; color: #3730a3; margin-left: 4px; }
     .muted { color: var(--muted); font-size: 0.88rem; }
-    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    .table-wrap {
+      overflow-x: auto;
+      max-width: 100%;
+      margin-top: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -236,13 +256,38 @@
       padding: 8px 10px;
       text-align: left;
       white-space: nowrap;
+      vertical-align: top;
     }
     th { background: #f8fafc; font-weight: 700; }
+    th.col-detail, td.col-detail {
+      white-space: normal;
+      min-width: 240px;
+      max-width: 560px;
+      overflow-wrap: anywhere;
+    }
+    .detail-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .detail-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+    }
+    .detail-chip {
+      background: #f1f5f9;
+      color: #334155;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
     .amount { font-weight: 700; color: var(--primary); }
     .amount.neg { color: #dc2626; }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
       gap: 12px;
       margin: 10px 0 14px;
     }
@@ -251,10 +296,20 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 14px;
+      min-width: 0;
     }
     .kpi-label { font-size: 0.82rem; color: var(--muted); }
-    .kpi-value { font-size: 1.22rem; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    .kpi-value { font-size: 1.22rem; font-weight: 700; color: var(--primary); margin-top: 2px; overflow-wrap: anywhere; }
     .kpi-value.neg { color: #dc2626; }
+
+    @media (max-width: 640px) {
+      header { padding: 12px 14px; }
+      main { margin: 14px auto 36px; padding: 0 10px; gap: 14px; }
+      .panel, .session-card { padding: 13px 14px; }
+      button.action-gap { margin-left: 0; }
+      th, td { padding: 7px 8px; font-size: 0.85rem; }
+      th.col-detail, td.col-detail { min-width: 190px; }
+    }
   </style>
 </head>
 <body>
@@ -331,7 +386,7 @@
         <input id="newStart" class="time-24h" type="text" inputmode="numeric" maxlength="5" placeholder="開始 18:30" value="18:30" title="24小時制 HH:mm（00:00-23:59）" />
         <input id="newEnd" class="time-24h" type="text" inputmode="numeric" maxlength="5" placeholder="結束 20:30" value="20:30" title="24小時制 HH:mm（00:00-23:59）" />
         <input id="newLocation" type="text" placeholder="地點（如 江翠國小）" />
-        <input id="newAddress" type="text" placeholder="球場位置（如 新北市板橋區...）" style="min-width:220px;" />
+        <input id="newAddress" type="text" placeholder="球場位置（如 新北市板橋區...）" style="flex:1 1 220px;" />
         <input id="newFee" type="number" placeholder="每人每場次費用" value="200" style="width:140px;" />
         <input id="newCourtFee" type="number" placeholder="場租費用" value="0" style="width:130px;" title="此場次總場租費用" />
         <input id="newCapacity" type="number" placeholder="人數上限" value="8" style="width:110px;" />
@@ -376,9 +431,9 @@
       <div class="row">
         <input id="expenseMonthInput" type="month" style="width:155px;" />
         <input id="expenseDateInput" type="date" style="width:155px;" />
-        <input id="expenseTitleInput" type="text" placeholder="使用項目（如 買球、球網維修）" style="min-width:200px;" />
+        <input id="expenseTitleInput" type="text" placeholder="使用項目（如 買球、球網維修）" style="flex:1 1 200px;" />
         <input id="expenseAmountInput" type="number" placeholder="使用金額（元）" style="width:140px;" />
-        <input id="expenseNoteInput" type="text" placeholder="備註（選填）" style="min-width:140px;" />
+        <input id="expenseNoteInput" type="text" placeholder="備註（選填）" style="flex:1 1 140px;" />
         <button id="addExpenseBtn" type="button">登記使用盈餘</button>
       </div>
     </section>
@@ -712,14 +767,31 @@
         const perPerson = getSessionFeeValue(s);
 
         const sessionRecs = state.records.filter((r) => String(r['場次ID'] || '').trim() === sessionId);
-        const coachNames = sessionRecs
+        const coachNames = [];
+        const coachSeen = new Set();
+
+        sessionRecs
           .filter((r) => isCoachRecord(r))
           .map((r) => String(r['球友姓名'] || '').trim())
-          .filter(Boolean);
+          .filter(Boolean)
+          .forEach((name) => {
+            const key = name.toLowerCase();
+            if (!coachSeen.has(key)) {
+              coachSeen.add(key);
+              coachNames.push(name);
+            }
+          });
+
+        const fallbackCoachName = String(s['教練姓名'] || '').trim();
+        if (fallbackCoachName && !coachSeen.has(fallbackCoachName.toLowerCase())) {
+          coachSeen.add(fallbackCoachName.toLowerCase());
+          coachNames.push(fallbackCoachName);
+        }
+
         const acceptedNames = sessionRecs
           .filter((r) => !isCoachRecord(r) && getStatusText(r) === '正取')
           .map((r) => String(r['球友姓名'] || '').trim())
-          .filter(Boolean);
+          .filter((name) => name && !coachSeen.has(name.toLowerCase()));
 
         const rosterLines = acceptedNames.length
           ? acceptedNames.map((name, idx) => `${idx + 1}. ${name}`).join('\n')
@@ -998,6 +1070,19 @@
       return d ? formatDateYmd(d) : '';
     }
 
+    function formatDetailChips(detailsText, chunkSize = 4) {
+      const raw = String(detailsText || '').trim();
+      if (!raw || raw === '—') return '—';
+      const items = raw.split('、').map((s) => s.trim()).filter(Boolean);
+      if (!items.length) return '—';
+      const rows = [];
+      for (let i = 0; i < items.length; i += chunkSize) {
+        const chunk = items.slice(i, i + chunkSize);
+        rows.push(`<div class="detail-row">${chunk.map((item) => `<span class="detail-chip">${item}</span>`).join('')}</div>`);
+      }
+      return `<div class="detail-rows">${rows.join('')}</div>`;
+    }
+
     function renderRangeFeeSummary() {
       const container = $('rangeFeeContent');
       if (!container) return;
@@ -1052,7 +1137,7 @@
       const scopeLabel = targetPlayer ? `球友：${targetPlayer}` : `全體球友（共 ${rows.length} 人）`;
 
       const rowsHtml = rows.length
-        ? rows.map((r) => `<tr><td>${r.name}</td><td>${r.sessionCount} 場</td><td class="amount">${r.totalFee.toLocaleString()} 元</td><td>${r.details.join('、')}</td></tr>`).join('')
+        ? rows.map((r) => `<tr><td>${r.name}</td><td>${r.sessionCount} 場</td><td class="amount">${r.totalFee.toLocaleString()} 元</td><td class="col-detail">${formatDetailChips(r.details.join('、'))}</td></tr>`).join('')
         : '<tr><td colspan="4" class="muted">此日期區間內尚無正取報名費用紀錄</td></tr>';
 
       container.innerHTML = `
@@ -1063,7 +1148,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>球友姓名</th><th>正取場次</th><th>區間總費用</th><th>場次明細</th></tr></thead>
+            <thead><tr><th>球友姓名</th><th>正取場次</th><th>區間總費用</th><th class="col-detail">場次明細</th></tr></thead>
             <tbody>${rowsHtml}</tbody>
           </table>
         </div>
@@ -1163,12 +1248,12 @@
         ? players.map((p) => {
             const payerName = p.payer || p.name;
             const payerBadge = payerName !== p.name ? `<span class="badge payer-tag">由 ${payerName} 代付</span>` : `${payerName}（本人）`;
-            return `<tr><td>${p.name}</td><td>${payerBadge}</td><td>${p.sessionCount} 場</td><td class="amount">${p.totalPayable} 元</td><td>${p.detailsText || '—'}</td></tr>`;
+            return `<tr><td>${p.name}</td><td>${payerBadge}</td><td>${p.sessionCount} 場</td><td class="amount">${p.totalPayable} 元</td><td class="col-detail">${formatDetailChips(p.detailsText)}</td></tr>`;
           }).join('')
         : '<tr><td colspan="5" class="muted">此月份尚無正取報名紀錄</td></tr>';
 
       const payerRowsHtml = payers.length
-        ? payers.map((g) => `<tr><td><strong>${g.payer}</strong></td><td class="amount">${g.totalPayable} 元</td><td>${g.detailsText || '—'}</td></tr>`).join('')
+        ? payers.map((g) => `<tr><td><strong>${g.payer}</strong></td><td class="amount">${g.totalPayable} 元</td><td class="col-detail">${formatDetailChips(g.detailsText)}</td></tr>`).join('')
         : '<tr><td colspan="3" class="muted">此月份尚無付款人彙總資料</td></tr>';
 
       const sessionRowsHtml = sessions.length
@@ -1178,9 +1263,9 @@
       container.innerHTML = `
         <div class="meta">結算月份：<strong>${rep.yearMonth || ''}</strong></div>
         <h3 style="margin:12px 0 6px; font-size:0.98rem;">依球友彙總每人應付清單（含付款人標註）</h3>
-        <div class="table-wrap"><table><thead><tr><th>球友姓名</th><th>付款人</th><th>正取場次</th><th>當月應付總額</th><th>場次應付明細</th></tr></thead><tbody>${playerRowsHtml}</tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>球友姓名</th><th>付款人</th><th>正取場次</th><th>當月應付總額</th><th class="col-detail">場次應付明細</th></tr></thead><tbody>${playerRowsHtml}</tbody></table></div>
         <h3 style="margin:16px 0 6px; font-size:0.98rem;">依付款人彙總應付總額（含本人及代付）</h3>
-        <div class="table-wrap"><table><thead><tr><th>實際付款人</th><th>當月應繳總額</th><th>包含球友與金額明細</th></tr></thead><tbody>${payerRowsHtml}</tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>實際付款人</th><th>當月應繳總額</th><th class="col-detail">包含球友與金額明細</th></tr></thead><tbody>${payerRowsHtml}</tbody></table></div>
         <h3 style="margin:16px 0 6px; font-size:0.98rem;">當月各場次費用明細</h3>
         <div class="table-wrap"><table><thead><tr><th>場次ID</th><th>日期</th><th>地點</th><th>時數</th><th>每人本場應付</th><th>正取人數</th><th>正取合計金額</th></tr></thead><tbody>${sessionRowsHtml}</tbody></table></div>
       `;
