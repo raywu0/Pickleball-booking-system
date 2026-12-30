@@ -34,7 +34,7 @@
     header {
       background: linear-gradient(135deg, #0f766e, #134e4a);
       color: #fff;
-      padding: 18px 20px;
+      padding: 16px 18px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -45,23 +45,23 @@
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
     }
-    h1 { margin: 0; font-size: 1.25rem; }
-    .sub { font-size: 0.85rem; opacity: 0.9; }
-    .container { max-width: 1120px; margin: 18px auto; padding: 0 14px 48px; }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .sub { font-size: 0.84rem; opacity: 0.92; }
+    .container { max-width: 1120px; margin: 16px auto; padding: 0 14px 48px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 15px;
       margin-bottom: 14px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
     input, select, button, textarea {
       font: inherit;
       padding: 8px 11px;
@@ -162,7 +162,7 @@
     }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
       margin-bottom: 12px;
     }
@@ -173,7 +173,7 @@
       padding: 10px 12px;
     }
     .kpi .label { font-size: 0.8rem; color: var(--muted); }
-    .kpi .val { font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    .kpi .val { font-size: 1.12rem; font-weight: 700; color: var(--primary); margin-top: 2px; }
     .section-title { margin: 14px 0 6px; font-size: 1rem; font-weight: 700; }
     .copy-box {
       width: 100%;
@@ -215,6 +215,9 @@
       border-radius: 999px;
       font-size: 0.88rem;
     }
+    @media (max-width: 600px) {
+      .tabs .tab-btn { flex: 1 1 calc(50% - 6px); text-align: center; }
+    }
   </style>
 </head>
 <body>
@@ -222,13 +225,14 @@
     <div class="header-inner">
       <div>
         <h1>🏓 匹克球揪團與費用管理系統</h1>
-        <div class="sub">帳號登入驗證・正取備取自動遞補・場地費／教練費分開計算・盈餘與支出報表</div>
+        <div class="sub">帳號登入驗證・正取備取自動遞補・每人費用分開計算・盈餘與支出報表</div>
       </div>
       <div class="row" id="authHeaderBar">
         <span class="auth-status-pill" id="currentUserBadge">尚未登入</span>
         <button id="btnOpenLoginModal" class="accent" type="button">登入 / 註冊</button>
         <button id="btnOpenChangePwdModal" class="ghost" type="button" style="display:none;">更改密碼</button>
         <button id="btnLogout" class="secondary" type="button" style="display:none;">登出</button>
+        <button id="btnToggleApiCard" class="ghost" type="button" title="設定或查看 Web App 網址">網址設定</button>
       </div>
     </div>
   </header>
@@ -237,10 +241,11 @@
     <div class="card" id="apiConfigCard" style="display:none;">
       <div class="row">
         <label for="apiUrl"><strong>Apps Script Web App 網址：</strong></label>
-        <input id="apiUrl" type="text" style="flex:1; min-width:260px;" placeholder="https://script.google.com/macros/s/.../exec" />
+        <input id="apiUrl" type="text" style="flex:1; min-width:240px;" placeholder="https://script.google.com/macros/s/.../exec" />
         <button id="btnSaveApi" type="button">儲存網址</button>
         <button id="btnReload" class="secondary" type="button">重新載入</button>
       </div>
+      <div class="muted" style="margin-top:6px;">提示：也可在網址列加上 <code>?api=你的exec網址</code> 自動帶入，或修改檔案內 <code>DEFAULT_API_URL</code> 固定使用。</div>
     </div>
 
     <div class="tabs">
@@ -388,7 +393,7 @@
           </select>
           <button id="btnAddSession" type="button">新增場次</button>
         </div>
-        <div class="muted">說明：無教練場次預設每人教練費為 0，卡片顯示「每人費用」；有教練且教練費 > 0 時，卡片顯示「每人費用（場地費 + 教練費）」。</div>
+        <div class="muted">說明：無教練場次預設每人教練費為 0，卡片顯示「每人費用」；有教練且教練費 &gt; 0 時，卡片顯示「每人費用（場地費 + 教練費）」。</div>
       </div>
 
       <div class="card">
@@ -454,7 +459,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const DEFAULT_API_URL = '';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxanxMI3IImTPYkYTDGg_mBtwEipnVchDYb19DUwVPmUDB_3rysJDioZnze_NWKERdR/exec';
     const STORAGE_KEYS = {
       API_URL: 'pb_api_url_v1',
       AUTH_USER: 'pb_auth_user_v1',
@@ -486,10 +491,10 @@
 
     function escapeHtml(s) {
       return String(s || '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function normalizeDateStr(v) {
@@ -535,10 +540,18 @@
     }
 
     function loadSavedState() {
-      const savedUrl = localStorage.getItem(STORAGE_KEYS.API_URL) || DEFAULT_API_URL;
-      state.apiUrl = savedUrl.trim();
+      let queryApi = '';
+      try {
+        queryApi = (new URLSearchParams(window.location.search).get('api') || '').trim();
+      } catch (e) {}
+
+      const savedUrl = queryApi || localStorage.getItem(STORAGE_KEYS.API_URL) || DEFAULT_API_URL;
+      state.apiUrl = String(savedUrl || '').trim();
+      if (queryApi && /^https?:\/\//i.test(queryApi)) {
+        localStorage.setItem(STORAGE_KEYS.API_URL, state.apiUrl);
+      }
       $('apiUrl').value = state.apiUrl;
-      if (!state.apiUrl) $('apiConfigCard').style.display = 'block';
+      $('apiConfigCard').style.display = state.apiUrl ? 'none' : 'block';
 
       try {
         const rawAuth = localStorage.getItem(STORAGE_KEYS.AUTH_USER);
@@ -548,8 +561,7 @@
       const savedHide = localStorage.getItem(STORAGE_KEYS.HIDE_PAST);
       if (savedHide !== null) $('hidePastSessions').checked = savedHide === 'true';
 
-      const prevMonth = getPrevMonthStr();
-      $('reportMonth').value = prevMonth;
+      $('reportMonth').value = getPrevMonthStr();
       $('expMonth').value = getTodayStr().slice(0, 7);
       $('expDate').value = getTodayStr();
       setRangeThisMonth();
@@ -651,7 +663,10 @@
     }
 
     async function loadAllData() {
-      if (!state.apiUrl) return;
+      if (!state.apiUrl) {
+        renderSessions();
+        return;
+      }
       try {
         const month = $('reportMonth').value || getPrevMonthStr();
         const user = state.auth ? state.auth.name : '';
@@ -689,6 +704,10 @@
 
       $('sessionCountText').textContent = `（共 ${list.length} 場）`;
       const container = $('sessionsContainer');
+      if (!state.apiUrl) {
+        container.innerHTML = '<div class="card muted">尚未設定 Apps Script Web App 網址，請點選右上角「網址設定」貼上部署網址。</div>';
+        return;
+      }
       if (!list.length) {
         container.innerHTML = '<div class="card muted">目前沒有符合條件的場次。</div>';
         return;
@@ -1169,9 +1188,14 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
+      $('btnToggleApiCard').addEventListener('click', () => {
+        const card = $('apiConfigCard');
+        card.style.display = card.style.display === 'none' ? 'block' : 'none';
+      });
       $('btnSaveApi').addEventListener('click', () => {
         state.apiUrl = $('apiUrl').value.trim();
         localStorage.setItem(STORAGE_KEYS.API_URL, state.apiUrl);
+        if (state.apiUrl) $('apiConfigCard').style.display = 'none';
         showToast('已儲存 Web App 網址');
         loadAllData();
       });
