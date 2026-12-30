@@ -442,14 +442,15 @@
         </div>
       </div>
 
-      <div class="row" style="margin-top: 12px;">
-        <label class="admin-toggle-label" for="newHasCoach">
+      <div class="row" style="margin-top: 12px; align-items: flex-end;">
+        <label class="admin-toggle-label" for="newHasCoach" style="margin-bottom: 2px;">
           <input id="newHasCoach" type="checkbox" />
-          <span>是否有球友擔任教練</span>
+          <span>是否有教練</span>
         </label>
-        <select id="newCoachName" style="display:none;" title="選擇教練（球友姓名）">
-          <option value="">選擇教練球友...</option>
+        <select id="newCoachName" style="display:none;" title="選擇球友或外部教練">
+          <option value="">選擇教練...</option>
         </select>
+        <input id="newCoachCustomName" type="text" placeholder="輸入外部教練姓名" style="display:none; flex: 1 1 160px;" autocomplete="off" />
         <button id="addSessionBtn" type="button">新增場次</button>
       </div>
 
@@ -540,6 +541,7 @@
     const STORAGE_API_KEY = 'pickleball_gas_exec_url';
     const STORAGE_USER_KEY = 'pickleball_current_user';
     const STORAGE_ADMIN_KEY = 'pickleball_is_admin';
+    const CUSTOM_COACH_OPTION = '__CUSTOM_COACH__';
 
     function isValidGasExecUrl(url) {
       return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(String(url || '').trim());
@@ -1115,6 +1117,17 @@
       return Array.from(nameSet).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
     }
 
+    function syncCustomCoachVisibility() {
+      const hasCoach = Boolean($('newHasCoach').checked);
+      const coachSel = $('newCoachName');
+      const customInput = $('newCoachCustomName');
+      if (!customInput) return;
+      const isCustom = hasCoach && coachSel.value === CUSTOM_COACH_OPTION;
+      customInput.style.display = isCustom ? 'inline-block' : 'none';
+      customInput.disabled = !isCustom;
+      if (!isCustom) customInput.value = '';
+    }
+
     function renderCoachSelect() {
       const coachSel = $('newCoachName');
       const coachFeeGroup = $('newCoachFeeGroup');
@@ -1123,9 +1136,13 @@
       if (!coachSel) return;
       const prevVal = coachSel.value;
       const names = collectKnownPlayerNames();
-      coachSel.innerHTML = '<option value="">選擇教練球友...</option>' +
+      coachSel.innerHTML =
+        '<option value="">選擇教練...</option>' +
+        `<option value="${CUSTOM_COACH_OPTION}">✏️ 外部／非球友教練（手動輸入）</option>` +
         names.map((n) => `<option value="${n}">${n}</option>`).join('');
-      if (prevVal && names.includes(prevVal)) coachSel.value = prevVal;
+      if (prevVal === CUSTOM_COACH_OPTION || (prevVal && names.includes(prevVal))) {
+        coachSel.value = prevVal;
+      }
       coachSel.style.display = hasCoach ? 'inline-block' : 'none';
       coachSel.disabled = !hasCoach;
       if (coachFeeGroup) {
@@ -1136,6 +1153,7 @@
         if (!hasCoach) coachFeeInput.value = '0';
       }
       if (!hasCoach) coachSel.value = '';
+      syncCustomCoachVisibility();
     }
 
     function renderRangePlayerSelect() {
@@ -1730,6 +1748,13 @@
       renderCoachSelect();
     });
 
+    $('newCoachName').addEventListener('change', () => {
+      syncCustomCoachVisibility();
+      if ($('newCoachName').value === CUSTOM_COACH_OPTION) {
+        $('newCoachCustomName').focus();
+      }
+    });
+
     $('toggleAdminViewBtn').addEventListener('click', () => {
       if (!state.currentUser || !state.isAdmin) return;
       state.adminViewMode = !state.adminViewMode;
@@ -1981,8 +2006,14 @@
       const end24 = format24HourTime($('newEnd').value);
       if (!start24 || !end24) { showToast('請輸入有效的 24 小時制時間（00:00-23:59）', 'error'); return; }
       const hasCoach = Boolean($('newHasCoach').checked);
-      const coachName = hasCoach ? $('newCoachName').value.trim() : '';
-      if (hasCoach && !coachName) { showToast('請選擇擔任教練的球友姓名', 'error'); return; }
+      const selectedCoach = $('newCoachName').value;
+      const coachName = hasCoach
+        ? (selectedCoach === CUSTOM_COACH_OPTION ? $('newCoachCustomName').value.trim() : selectedCoach.trim())
+        : '';
+      if (hasCoach && !coachName) {
+        showToast(selectedCoach === CUSTOM_COACH_OPTION ? '請輸入外部教練姓名' : '請選擇擔任教練的球友或外部教練', 'error');
+        return;
+      }
 
       const venueFee = Math.max(0, Math.round(Number($('newVenueFee').value || 0) || 0));
       const coachFee = hasCoach ? Math.max(0, Math.round(Number($('newCoachFee').value || 0) || 0)) : 0;
@@ -2008,6 +2039,7 @@
         showToast(data.message || '已新增場次');
         $('newSessionId').value = ''; $('newAddress').value = ''; $('newCourtFee').value = '0';
         $('newCoachFee').value = '0';
+        $('newCoachCustomName').value = '';
         $('newHasCoach').checked = false;
         renderCoachSelect();
         await fetchAllData({ forcePreviousMonth: false });
