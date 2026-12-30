@@ -99,6 +99,18 @@
       margin: 16px 0;
     }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; }
+    .field-group {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 120px;
+      flex: 1 1 140px;
+    }
+    .field-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #334155;
+    }
     input, select {
       padding: 9px 12px;
       border: 1px solid #cbd5e1;
@@ -388,16 +400,49 @@
     <section class="panel admin-panel" id="adminPanel">
       <h2 class="admin-title">🛠️ Admin 管理員後台（新增場次・24小時制）</h2>
       <div class="row">
-        <input id="newSessionId" type="text" placeholder="場次ID（如 江翠20261214）" />
-        <input id="newDate" type="date" />
-        <input id="newStart" class="time-24h" type="text" inputmode="numeric" maxlength="5" placeholder="開始 18:30" value="18:30" title="24小時制 HH:mm（00:00-23:59）" />
-        <input id="newEnd" class="time-24h" type="text" inputmode="numeric" maxlength="5" placeholder="結束 20:30" value="20:30" title="24小時制 HH:mm（00:00-23:59）" />
-        <input id="newLocation" type="text" placeholder="地點（如 江翠國小）" />
-        <input id="newAddress" type="text" placeholder="球場位置（如 新北市板橋區...）" style="flex:1 1 220px;" />
-        <input id="newVenueFee" type="number" min="0" placeholder="每人場地費" value="200" style="width:140px;" title="每人場地費" />
-        <input id="newCoachFee" type="number" min="0" placeholder="每人教練費" value="0" style="display:none; width:140px;" title="每人教練費（無教練預設 0）" />
-        <input id="newCourtFee" type="number" min="0" placeholder="場租費用" value="0" style="width:130px;" title="此場次總場租費用" />
-        <input id="newCapacity" type="number" min="1" placeholder="人數上限" value="8" style="width:110px;" />
+        <div class="field-group" style="flex: 1 1 180px;">
+          <span class="field-label">場次ID</span>
+          <input id="newSessionId" type="text" placeholder="如 江翠20261214" />
+        </div>
+        <div class="field-group">
+          <span class="field-label">日期</span>
+          <input id="newDate" type="date" />
+        </div>
+        <div class="field-group" style="flex: 0 0 auto;">
+          <span class="field-label">開始時間</span>
+          <input id="newStart" class="time-24h" type="text" inputmode="numeric" maxlength="5" placeholder="18:30" value="18:30" title="24小時制 HH:mm（00:00-23:59）" />
+        </div>
+        <div class="field-group" style="flex: 0 0 auto;">
+          <span class="field-label">結束時間</span>
+          <input id="newEnd" class="time-24h" type="text" inputmode="numeric" maxlength="5" placeholder="20:30" value="20:30" title="24小時制 HH:mm（00:00-23:59）" />
+        </div>
+        <div class="field-group">
+          <span class="field-label">地點</span>
+          <input id="newLocation" type="text" placeholder="如 江翠國小" />
+        </div>
+        <div class="field-group" style="flex: 1 1 240px;">
+          <span class="field-label">球場位置</span>
+          <input id="newAddress" type="text" placeholder="如 新北市板橋區..." />
+        </div>
+        <div class="field-group">
+          <span class="field-label">每人場地費（元）</span>
+          <input id="newVenueFee" type="number" min="0" placeholder="每人場地費" value="200" />
+        </div>
+        <div class="field-group" id="newCoachFeeGroup" style="display:none;">
+          <span class="field-label">每人教練費（元）</span>
+          <input id="newCoachFee" type="number" min="0" placeholder="每人教練費" value="0" />
+        </div>
+        <div class="field-group">
+          <span class="field-label">場租費用（元/場）</span>
+          <input id="newCourtFee" type="number" min="0" placeholder="場租費用" value="0" title="此場次總場租費用" />
+        </div>
+        <div class="field-group">
+          <span class="field-label">人數上限</span>
+          <input id="newCapacity" type="number" min="1" placeholder="人數上限" value="8" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 12px;">
         <label class="admin-toggle-label" for="newHasCoach">
           <input id="newHasCoach" type="checkbox" />
           <span>是否有球友擔任教練</span>
@@ -1072,6 +1117,7 @@
 
     function renderCoachSelect() {
       const coachSel = $('newCoachName');
+      const coachFeeGroup = $('newCoachFeeGroup');
       const coachFeeInput = $('newCoachFee');
       const hasCoach = Boolean($('newHasCoach').checked);
       if (!coachSel) return;
@@ -1082,8 +1128,10 @@
       if (prevVal && names.includes(prevVal)) coachSel.value = prevVal;
       coachSel.style.display = hasCoach ? 'inline-block' : 'none';
       coachSel.disabled = !hasCoach;
+      if (coachFeeGroup) {
+        coachFeeGroup.style.display = hasCoach ? 'inline-flex' : 'none';
+      }
       if (coachFeeInput) {
-        coachFeeInput.style.display = hasCoach ? 'inline-block' : 'none';
         coachFeeInput.disabled = !hasCoach;
         if (!hasCoach) coachFeeInput.value = '0';
       }
