@@ -403,6 +403,7 @@
         <div class="field-group" style="flex: 1 1 180px;">
           <span class="field-label">場次ID</span>
           <input id="newSessionId" type="text" placeholder="如 江翠20261214" />
+          <div id="newSessionIdHint" style="display:none; margin-top:6px; font-size:14px;"></div>
         </div>
         <div class="field-group">
           <span class="field-label">日期</span>
@@ -1746,6 +1747,17 @@
 
     $('newHasCoach').addEventListener('change', () => {
       renderCoachSelect();
+      if ($('newHasCoach').checked && lastAutofillCoach) {
+        const sel = $('newCoachName');
+        if ([...sel.options].some((o) => o.value === lastAutofillCoach.name)) {
+          sel.value = lastAutofillCoach.name;
+        } else {
+          sel.value = CUSTOM_COACH_OPTION;
+          syncCustomCoachVisibility();
+          $('newCoachCustomName').value = lastAutofillCoach.name;
+        }
+        $('newCoachFee').value = lastAutofillCoach.fee;
+      }
     });
 
     $('newCoachName').addEventListener('change', () => {
@@ -2001,7 +2013,65 @@
       } catch (err) { showToast(err.message, 'error'); }
     });
 
+
+    // 新增場次：輸入場次ID前2字與既有場次相符時，以最新一筆自動帶出其餘欄位；ID完全相同則提示錯誤
+    let lastAutofillPrefix = '';
+    let lastAutofillCoach = null;
+    function findDuplicateSessionId(id) {
+      return (state.sessions || []).some((x) => String(x['場次ID'] || '').trim() === id);
+    }
+    function handleNewSessionIdInput() {
+      const input = $('newSessionId');
+      const hint = $('newSessionIdHint');
+      const id = input.value.trim();
+      const showHint = (text, color) => {
+        if (!hint) return;
+        hint.textContent = text;
+        hint.style.color = color;
+        hint.style.display = text ? 'block' : 'none';
+      };
+      if (id && findDuplicateSessionId(id)) {
+        showHint('⚠️ 場次ID「' + id + '」已存在，請改用其他ID。', '#c0392b');
+        return;
+      }
+      // ID 含 YYYYMMDD 時自動帶日期
+      const dm = id.match(/(20\d{2})(\d{2})(\d{2})/);
+      if (dm) $('newDate').value = dm[1] + '-' + dm[2] + '-' + dm[3];
+      if (id.length < 2) { lastAutofillPrefix = ''; showHint('', ''); return; }
+      const prefix = id.slice(0, 2);
+      if (prefix === lastAutofillPrefix) { showHint('', ''); return; }
+      const matches = (state.sessions || [])
+        .filter((x) => String(x['場次ID'] || '').trim().slice(0, 2) === prefix)
+        .slice()
+        .sort((a, b) => {
+          const da = String(a['日期'] || '') + ' ' + String(a['建立時間'] || '');
+          const db = String(b['日期'] || '') + ' ' + String(b['建立時間'] || '');
+          return db.localeCompare(da);
+        });
+      if (!matches.length) { lastAutofillPrefix = ''; showHint('', ''); return; }
+      const src = matches[0];
+      lastAutofillPrefix = prefix;
+      const setVal = (elId, v) => { if (v !== undefined && v !== null && String(v).trim() !== '') $(elId).value = String(v).trim(); };
+      setVal('newStart', src['開始時間']);
+      setVal('newEnd', src['結束時間']);
+      setVal('newLocation', src['地點']);
+      setVal('newAddress', src['球場位置'] || src['場地地址']);
+      const pricing = getSessionPricing(src);
+      $('newVenueFee').value = pricing.venueFee;
+      setVal('newCourtFee', src['場租費用']);
+      setVal('newCapacity', src['人數上限']);
+      // 教練預設不勾選；先記下最新一筆的教練資料，管理員勾選後再自動帶出
+      const coachName = String(src['教練姓名'] || '').trim();
+      lastAutofillCoach = coachName ? { name: coachName, fee: pricing.coachFee } : null;
+      $('newHasCoach').checked = false;
+      renderCoachSelect();
+      showHint('已依最新一筆「' + String(src['場次ID'] || '').trim() + '」自動帶出資料，可再修改。', '#1e7d32');
+    }
+    $('newSessionId').addEventListener('input', handleNewSessionIdInput);
+
     $('addSessionBtn').addEventListener('click', async () => {
+      const newIdCheck = $('newSessionId').value.trim();
+      if (newIdCheck && findDuplicateSessionId(newIdCheck)) { showToast('場次ID「' + newIdCheck + '」已存在，請改用其他ID', 'error'); return; }
       const start24 = format24HourTime($('newStart').value);
       const end24 = format24HourTime($('newEnd').value);
       if (!start24 || !end24) { showToast('請輸入有效的 24 小時制時間（00:00-23:59）', 'error'); return; }
