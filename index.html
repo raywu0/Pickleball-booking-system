@@ -1764,6 +1764,21 @@
       syncCustomCoachVisibility();
       if ($('newCoachName').value === CUSTOM_COACH_OPTION) {
         $('newCoachCustomName').focus();
+        return;
+      }
+      // 選擇教練後，自動帶出該教練最新一筆場次的每人教練費
+      const coachName = $('newCoachName').value.trim();
+      if (!coachName) return;
+      const matches = (state.sessions || [])
+        .filter((x) => String(x['教練姓名'] || '').trim() === coachName)
+        .slice()
+        .sort((a, b) => {
+          const da = String(a['日期'] || '') + ' ' + String(a['建立時間'] || '');
+          const db = String(b['日期'] || '') + ' ' + String(b['建立時間'] || '');
+          return db.localeCompare(da);
+        });
+      if (matches.length) {
+        $('newCoachFee').value = getSessionPricing(matches[0]).coachFee;
       }
     });
 
